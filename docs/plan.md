@@ -9,25 +9,24 @@ Build a PDF duplicate page detection application with a Next.js frontend for fil
 ### Backend (AdonisJS)
 
 - [x] **Setup**: Initialize AdonisJS project with required dependencies (pdf-lib, pdf2pic, sharp)
-- [x] **HashComparisonService**: Create service for SHA-256 page image hashing
-- [ ] **OpenAiComparisonService**: Create service using OpenAI Vision API for text extraction and comparison
-- [x] **PdfAnalyzerService**: Create service that orchestrates tiered detection (hash first, then AI)
+- [x] **OpenAiComparisonService**: Create service using OpenAI Vision API for text extraction and comparison
+- [x] **PdfAnalyzerService**: Create service that orchestrates AI detection
 - [x] **PdfController**: Create controller with upload endpoint and validation
 - [x] **Routes & Config**: Configure routes and bodyparser for file uploads
-- [ ] **Environment Config**: Add OpenAI API key configuration
+- [x] **Environment Config**: Add OpenAI API key configuration
 
 ### Frontend (Next.js v16)
 
-- [ ] **Setup**: Initialize Next.js v16 project with Tailwind CSS and react-dropzone
-- [ ] **FileUploader**: Build component with drag-and-drop support
-- [ ] **AnalysisResults**: Build component showing duplicates with detection method indicator
-- [ ] **Integration**: Integrate frontend with backend API and handle all error states
+- [x] **Setup**: Initialize Next.js v16 project with Tailwind CSS and react-dropzone
+- [x] **FileUploader**: Build component with drag-and-drop support
+- [x] **AnalysisResults**: Build component showing duplicates with detection method indicator
+- [x] **Integration**: Integrate frontend with backend API and handle all error states
 
 ### Testing & Polish
 
-- [ ] **Edge Cases**: Test all edge cases (empty PDF, single page, corrupted file, etc.)
-- [ ] **OCR Edge Cases**: Test OCR-specific scenarios (image-only pages, low quality scans)
-- [ ] **End-to-End**: Complete flow testing from upload to results display
+- [x] **Edge Cases**: Test all edge cases (empty PDF, single page, corrupted file, etc.)
+- [ ] **AI Vision Edge Cases**: Test Vision API specific scenarios (image-only pages, handwritten text, complex layouts)
+- [x] **End-to-End**: Complete flow testing from upload to results display
 
 ---
 
@@ -43,37 +42,30 @@ flowchart TD
     subgraph backend [AdonisJS Backend]
         Upload[Upload Endpoint]
         Parser[PDF Parser]
-        Hasher[Hash Comparison]
         OpenAI[OpenAI Vision API]
         TextCompare[Text Comparison]
-        Merger[Result Merger]
+        Formatter[Result Formatter]
     end
     
     UI -->|POST /api/analyze| Upload
     Upload --> Parser
-    Parser --> Hasher
-    Hasher -->|Hash duplicates| Merger
-    Hasher -->|Non-matching pages| OpenAI
-    OpenAI --> TextCompare
-    TextCompare -->|AI duplicates| Merger
-    Merger -->|JSON Response| Results
+    Parser -->|Page Images| OpenAI
+    OpenAI -->|Extracted Text| TextCompare
+    TextCompare -->|AI duplicates| Formatter
+    Formatter -->|JSON Response| Results
 ```
 
-## Tiered Detection Algorithm
+## Detection Algorithm
 
 ```mermaid
 flowchart TD
     Start[Start Analysis] --> Extract[Extract all pages as images]
-    Extract --> Hash[Compute SHA-256 hash for each page]
-    Hash --> CompareHash{Compare hashes}
-    CompareHash -->|Match found| MarkHashDup[Mark as hash duplicate]
-    CompareHash -->|No match| SendToAI[Send to OpenAI Vision API]
+    Extract --> SendToAI[Send to OpenAI Vision API]
     SendToAI --> ExtractText[Extract text/description]
     ExtractText --> CompareText{Compare text 100% match}
     CompareText -->|Match found| MarkAiDup[Mark as AI duplicate]
     CompareText -->|No match| MarkUnique[Mark as unique]
-    MarkHashDup --> Merge[Merge all results]
-    MarkAiDup --> Merge
+    MarkAiDup --> Merge[Format results]
     MarkUnique --> Merge
     Merge --> Return[Return response]
 ```
@@ -102,17 +94,13 @@ flowchart TD
 2. Frontend sends PDF to backend via multipart form data
 3. Backend validates file (size, type, corruption)
 4. Backend extracts each page as an image
-5. **Tier 1 - Hash Comparison (Fast):**
-   - Compute SHA-256 hash for each page image
-   - Compare hashes to find exact visual duplicates
-   - Mark matched pages as "hash" duplicates
-6. **Tier 2 - OpenAI Vision Comparison (Thorough, only on remaining pages):**
-   - Send non-duplicate page images to OpenAI Vision API
+5. **OpenAI Vision Comparison:**
+   - Send page images to OpenAI Vision API
    - Extract text content from each page
-   - Compare text for 100% match to find near-duplicates
+   - Compare text for 100% match to find duplicates
    - Mark matched pages as "ai" duplicates
-7. Backend merges results and returns JSON
-8. Frontend displays results with detection method indicator
+6. Backend formats results and returns JSON
+7. Frontend displays results with detection method indicator
 
 ---
 
@@ -123,16 +111,14 @@ flowchart TD
   "success": true,
   "totalPages": 10,
   "duplicates": [
-    { "page": 3, "duplicateOf": 1, "method": "hash" },
-    { "page": 7, "duplicateOf": 1, "method": "hash" },
+    { "page": 3, "duplicateOf": 1, "method": "ai" },
     { "page": 9, "duplicateOf": 5, "method": "ai" }
   ],
   "stats": {
-    "hashDuplicates": 2,
-    "aiDuplicates": 1,
-    "uniquePages": 7
+    "aiDuplicates": 2,
+    "uniquePages": 8
   },
-  "message": "Found 3 duplicate pages (2 exact, 1 text-match)"
+  "message": "Found 2 duplicate pages (AI detection)"
 }
 ```
 
@@ -250,12 +236,12 @@ frontend/
 | Wrong file type | HTTP 400: `{ success: false, error: "Only PDF files allowed" }` |
 | Password protected | HTTP 400: `{ success: false, error: "Password-protected PDFs not supported" }` |
 
-### OCR-Specific Scenarios
+### AI Vision Scenarios
 
 | Scenario | Behavior |
 |----------|----------|
-| Image-only pages (no text) | OCR returns empty string; pages compared by empty text won't match unless both are empty |
-| Very low quality scans | OCR may extract garbled text; unlikely to match other pages (reduces false positives) |
-| Pages with only whitespace | Normalized to empty string; may match other blank pages |
-| Mixed language content | Tesseract.js handles common languages; results may vary for uncommon scripts |
-| OCR timeout on complex page | Set 30-second timeout per page; skip OCR for that page if exceeded |
+| Image-only pages (no text) | Vision API describes content or extracts visible text; robust against empty text matching |
+| Handwritten text | Vision API can read handwriting that standard OCR misses |
+| Complex layouts | Vision API understands structure better than standard OCR |
+| Mixed language content | Vision API auto-detects and handles multiple languages |
+| Rate limits | Processing sequentially to respect OpenAI API limits |

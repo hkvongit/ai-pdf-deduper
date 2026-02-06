@@ -4,8 +4,7 @@ import "./globals.css"; // Import Tailwind CSS styles
 // Metadata for the page - used for SEO and browser tab title
 export const metadata: Metadata = {
   title: "PDF Duplicate Analyzer",
-  description:
-    "Upload a PDF to find duplicate pages using hash and OCR comparison",
+  description: "Upload a PDF to find duplicate pages",
 };
 
 // Root layout component that wraps all pages
