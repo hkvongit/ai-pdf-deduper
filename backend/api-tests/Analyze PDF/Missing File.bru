@@ -1,0 +1,51 @@
+meta {
+  name: Missing File
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/api/analyze
+  body: multipartForm
+  auth: none
+}
+
+body:multipart-form {
+  ~pdf: @file()
+}
+
+docs {
+  # Missing File
+  
+  Tests error handling when no file is uploaded.
+  
+  ## Expected Response
+  
+  ```json
+  {
+    "success": false,
+    "error": "Only PDF files are allowed (max 20MB)",
+    "details": [...]
+  }
+  ```
+}
+
+assert {
+  res.status: eq 400
+  res.body.success: eq false
+  res.body.error: isDefined
+}
+
+tests {
+  test("should return 400 status", function() {
+    expect(res.getStatus()).to.equal(400);
+  });
+  
+  test("should have success false", function() {
+    expect(res.getBody().success).to.equal(false);
+  });
+  
+  test("should return error message", function() {
+    expect(res.getBody().error).to.be.a("string");
+  });
+}

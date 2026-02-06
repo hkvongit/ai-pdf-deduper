@@ -1,0 +1,43 @@
+meta {
+  name: Health Check
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/
+  body: none
+  auth: none
+}
+
+docs {
+  # Health Check
+  
+  Verifies the API server is running and responsive.
+  
+  ## Expected Response
+  
+  ```json
+  {
+    "status": "ok",
+    "service": "PDF Duplicate Analyzer API",
+    "version": "1.0.0"
+  }
+  ```
+}
+
+assert {
+  res.status: eq 200
+  res.body.status: eq ok
+  res.body.service: eq PDF Duplicate Analyzer API
+}
+
+tests {
+  test("should return 200 status", function() {
+    expect(res.getStatus()).to.equal(200);
+  });
+  
+  test("should return ok status in body", function() {
+    expect(res.getBody().status).to.equal("ok");
+  });
+}

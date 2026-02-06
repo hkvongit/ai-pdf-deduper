@@ -1,0 +1,60 @@
+meta {
+  name: Corrupted PDF
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{baseUrl}}/api/analyze
+  body: multipartForm
+  auth: none
+}
+
+body:multipart-form {
+  pdf: @file(./test-files/corrupted.pdf)
+}
+
+docs {
+  # Corrupted PDF
+  
+  Tests error handling when a corrupted/invalid PDF is uploaded.
+  
+  ## Prerequisites
+  
+  Create a corrupted PDF at `api-tests/test-files/corrupted.pdf`
+  You can create this by:
+  1. Renaming a text file to .pdf, or
+  2. Opening a valid PDF in a text editor and deleting random bytes
+  
+  ## Expected Response
+  
+  ```json
+  {
+    "success": false,
+    "error": "Invalid or corrupted PDF file"
+  }
+  ```
+}
+
+assert {
+  res.status: eq 400
+  res.body.success: eq false
+  res.body.error: isDefined
+}
+
+tests {
+  test("should return 400 status", function() {
+    expect(res.getStatus()).to.equal(400);
+  });
+  
+  test("should have success false", function() {
+    expect(res.getBody().success).to.equal(false);
+  });
+  
+  test("should indicate invalid/corrupted PDF", function() {
+    const error = res.getBody().error.toLowerCase();
+    expect(error).to.satisfy(e => 
+      e.includes("invalid") || e.includes("corrupted") || e.includes("pdf")
+    );
+  });
+}

@@ -1,0 +1,72 @@
+meta {
+  name: PDF No Duplicates
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{baseUrl}}/api/analyze
+  body: multipartForm
+  auth: none
+}
+
+body:multipart-form {
+  pdf: @file(./test-files/sample-2.pdf)
+}
+
+docs {
+  # PDF No Duplicates
+  
+  Tests a multi-page PDF with no duplicate pages.
+  
+  ## Prerequisites
+  
+  Create a PDF with unique pages at `api-tests/test-files/no-duplicates.pdf`
+  
+  ## Expected Response
+  
+  ```json
+  {
+    "success": true,
+    "totalPages": 3,
+    "duplicates": [],
+    "stats": {
+      "hashDuplicates": 0,
+      "ocrDuplicates": 0,
+      "uniquePages": 3
+    },
+    "message": "No duplicate pages found"
+  }
+  ```
+}
+
+assert {
+  res.status: eq 200
+  res.body.success: eq true
+  res.body.duplicates: isArray
+  res.body.message: eq No duplicate pages found
+}
+
+tests {
+  test("should return 200 status", function() {
+    expect(res.getStatus()).to.equal(200);
+  });
+  
+  test("should have success true", function() {
+    expect(res.getBody().success).to.equal(true);
+  });
+  
+  test("should have empty duplicates array", function() {
+    expect(res.getBody().duplicates).to.have.length(0);
+  });
+  
+  test("should indicate no duplicates found", function() {
+    expect(res.getBody().message).to.equal("No duplicate pages found");
+  });
+  
+  test("all pages should be unique", function() {
+    const stats = res.getBody().stats;
+    const totalPages = res.getBody().totalPages;
+    expect(stats.uniquePages).to.equal(totalPages);
+  });
+}

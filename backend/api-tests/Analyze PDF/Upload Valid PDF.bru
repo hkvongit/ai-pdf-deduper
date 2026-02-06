@@ -1,0 +1,81 @@
+meta {
+  name: Upload Valid PDF
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/api/analyze
+  body: multipartForm
+  auth: none
+}
+
+body:multipart-form {
+  pdf: @file(test-files/sample-4.pdf)
+}
+
+vars:pre-request {
+  baseUrl: http://localhost:3333
+}
+
+assert {
+  res.status: eq 200
+  res.body.success: eq true
+  res.body.totalPages: isNumber
+  res.body.duplicates: isArray
+  res.body.stats: isDefined
+  res.body.message: isString
+}
+
+tests {
+  test("should return 200 status", function() {
+    expect(res.getStatus()).to.equal(200);
+  });
+  
+  test("should have success true", function() {
+    expect(res.getBody().success).to.equal(true);
+  });
+  
+  test("should return totalPages as number", function() {
+    expect(res.getBody().totalPages).to.be.a("number");
+  });
+  
+  test("should return duplicates array", function() {
+    expect(res.getBody().duplicates).to.be.an("array");
+  });
+  
+  test("should return stats object", function() {
+    const stats = res.getBody().stats;
+    expect(stats).to.have.property("hashDuplicates");
+    expect(stats).to.have.property("ocrDuplicates");
+    expect(stats).to.have.property("uniquePages");
+  });
+}
+
+docs {
+  # Upload Valid PDF
+  
+  Tests successful PDF upload and duplicate analysis.
+  
+  ## Prerequisites
+  
+  Create a test PDF file at `api-tests/test-files/sample.pdf`
+  
+  ## Expected Response (Success)
+  
+  ```json
+  {
+    "success": true,
+    "totalPages": 5,
+    "duplicates": [
+      { "page": 3, "duplicateOf": 1, "method": "hash" }
+    ],
+    "stats": {
+      "hashDuplicates": 1,
+      "ocrDuplicates": 0,
+      "uniquePages": 4
+    },
+    "message": "Found 1 duplicate page (1 exact)"
+  }
+  ```
+}

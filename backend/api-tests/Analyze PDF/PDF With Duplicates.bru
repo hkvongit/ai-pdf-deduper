@@ -1,0 +1,84 @@
+meta {
+  name: PDF With Duplicates
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/api/analyze
+  body: multipartForm
+  auth: none
+}
+
+body:multipart-form {
+  pdf: @file(./test-files/sample-1.pdf)
+}
+
+docs {
+  # PDF With Duplicates
+  
+  Tests detection of duplicate pages in a PDF.
+  
+  ## Prerequisites
+  
+  Create a PDF with duplicate pages at `api-tests/test-files/with-duplicates.pdf`
+  You can create this by copying the same page multiple times in a PDF editor.
+  
+  ## Expected Response
+  
+  ```json
+  {
+    "success": true,
+    "totalPages": 4,
+    "duplicates": [
+      { "page": 2, "duplicateOf": 1, "method": "hash" },
+      { "page": 4, "duplicateOf": 3, "method": "hash" }
+    ],
+    "stats": {
+      "hashDuplicates": 2,
+      "ocrDuplicates": 0,
+      "uniquePages": 2
+    },
+    "message": "Found 2 duplicate pages (2 exact)"
+  }
+  ```
+}
+
+assert {
+  res.status: eq 200
+  res.body.success: eq true
+  res.body.duplicates: isArray
+}
+
+tests {
+  test("should return 200 status", function() {
+    expect(res.getStatus()).to.equal(200);
+  });
+  
+  test("should have success true", function() {
+    expect(res.getBody().success).to.equal(true);
+  });
+  
+  test("should find duplicates", function() {
+    expect(res.getBody().duplicates.length).to.be.greaterThan(0);
+  });
+  
+  test("each duplicate should have required fields", function() {
+    const duplicates = res.getBody().duplicates;
+    duplicates.forEach(dup => {
+      expect(dup).to.have.property("page");
+      expect(dup).to.have.property("duplicateOf");
+      expect(dup).to.have.property("method");
+      expect(["hash", "ai"]).to.include(dup.method);
+    });
+  });
+  
+  test("stats should reflect duplicates found", function() {
+    const stats = res.getBody().stats;
+    const duplicates = res.getBody().duplicates;
+    const hashDups = duplicates.filter(d => d.method === "hash").length;
+    const aiDups = duplicates.filter(d => d.method === "ai").length;
+    expect(stats.hashDuplicates).to.equal(hashDups);
+    expect(stats.aiDuplicates).to.equal(aiDups);
+  });
+}

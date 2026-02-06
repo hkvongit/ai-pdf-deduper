@@ -1,0 +1,71 @@
+meta {
+  name: Single Page PDF
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/api/analyze
+  body: multipartForm
+  auth: none
+}
+
+body:multipart-form {
+  pdf: @file(./test-files/sample-3.pdf)
+}
+
+docs {
+  # Single Page PDF
+  
+  Tests handling of single-page PDFs (no duplicates possible).
+  
+  ## Prerequisites
+  
+  Create a single-page PDF at `api-tests/test-files/single-page.pdf`
+  
+  ## Expected Response
+  
+  ```json
+  {
+    "success": true,
+    "totalPages": 1,
+    "duplicates": [],
+    "stats": {
+      "hashDuplicates": 0,
+      "ocrDuplicates": 0,
+      "uniquePages": 1
+    },
+    "message": "No duplicates possible with single page"
+  }
+  ```
+}
+
+assert {
+  res.status: eq 200
+  res.body.success: eq true
+  res.body.totalPages: eq 1
+  res.body.duplicates: isArray
+  res.body.message: contains No duplicates possible
+}
+
+tests {
+  test("should return 200 status", function() {
+    expect(res.getStatus()).to.equal(200);
+  });
+  
+  test("should have success true", function() {
+    expect(res.getBody().success).to.equal(true);
+  });
+  
+  test("should have 1 page", function() {
+    expect(res.getBody().totalPages).to.equal(1);
+  });
+  
+  test("should have empty duplicates array", function() {
+    expect(res.getBody().duplicates).to.have.length(0);
+  });
+  
+  test("should indicate no duplicates possible", function() {
+    expect(res.getBody().message).to.include("No duplicates possible");
+  });
+}

@@ -1,0 +1,55 @@
+meta {
+  name: Wrong File Type
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/api/analyze
+  body: multipartForm
+  auth: none
+}
+
+body:multipart-form {
+  pdf: @file(./test-files/sample.txt)
+}
+
+docs {
+  # Wrong File Type
+  
+  Tests error handling when a non-PDF file is uploaded.
+  
+  ## Prerequisites
+  
+  Create a test text file at `api-tests/test-files/sample.txt`
+  
+  ## Expected Response
+  
+  ```json
+  {
+    "success": false,
+    "error": "Only PDF files are allowed (max 20MB)",
+    "details": [...]
+  }
+  ```
+}
+
+assert {
+  res.status: eq 400
+  res.body.success: eq false
+  res.body.error: isDefined
+}
+
+tests {
+  test("should return 400 status", function() {
+    expect(res.getStatus()).to.equal(400);
+  });
+  
+  test("should have success false", function() {
+    expect(res.getBody().success).to.equal(false);
+  });
+  
+  test("should indicate file type error", function() {
+    expect(res.getBody().error).to.include("PDF");
+  });
+}

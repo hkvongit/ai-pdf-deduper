@@ -1,0 +1,26 @@
+meta {
+  name: Analyze PDF
+}
+
+docs {
+  # Analyze PDF Endpoint Tests
+  
+  This folder contains tests for the POST /api/analyze endpoint.
+  
+  ## Test Cases
+  
+  | Test | Description | Expected Status |
+  |------|-------------|-----------------|
+  | Upload Valid PDF | Basic successful upload | 200 |
+  | Missing File | No file in request | 400 |
+  | Wrong File Type | Non-PDF file uploaded | 400 |
+  | Single Page PDF | PDF with 1 page | 200 (no duplicates possible) |
+  | PDF With Duplicates | PDF containing duplicate pages | 200 (duplicates found) |
+  | PDF No Duplicates | Multi-page PDF, all unique | 200 (no duplicates) |
+  | Corrupted PDF | Invalid/corrupted PDF file | 400 |
+  
+  ## Prerequisites
+  
+  Before running tests, create the required test PDF files in the `test-files` directory.
+  See `test-files/README.md` for instructions.
+}
