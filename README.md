@@ -32,9 +32,11 @@ A full-stack application that detects duplicate pages in PDF documents using Ope
 
 3. Configure environment variables:
    - Copy `.env.example` to `.env`
-   - Add your OpenAI API key:
+   - Add your OpenAI API key and optional configuration:
    ```env
    OPENAI_API_KEY=your_key_here
+   OPENAI_MODEL=gpt-4o-mini # Optional: Default to gpt-4o-mini // for large files use gpt-4o
+   MAX_TOKENS=4096 # Optional: Default to 4096 // increase this as per the file size
    ```
 
 4. Start the development server:

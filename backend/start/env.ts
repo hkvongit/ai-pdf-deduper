@@ -27,4 +27,6 @@ export default await Env.create(new URL('../', import.meta.url), {
   |
   */
   OPENAI_API_KEY: Env.schema.string(),
+  OPENAI_MODEL: Env.schema.string.optional(),
+  MAX_TOKENS: Env.schema.number.optional(),
 })

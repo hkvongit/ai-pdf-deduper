@@ -27,10 +27,10 @@ export default class OpenAiComparisonService {
   private client: OpenAI
 
   // Model to use for vision tasks (gpt-4o-mini is cost-effective)
-  private readonly MODEL = 'gpt-4o-mini'
+  private readonly MODEL = process.env.OPENAI_MODEL || 'gpt-4o-mini'
 
   // Maximum tokens for response
-  private readonly MAX_TOKENS = 4096
+  private readonly MAX_TOKENS = Number(process.env.MAX_TOKENS) || 4096
 
   constructor() {
     // Initialize OpenAI client with API key from environment
